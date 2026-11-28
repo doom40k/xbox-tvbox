@@ -30,6 +30,27 @@ namespace TVBoxXbox.Views
                 KeywordBox.Text = initialKeyword;
                 await ExecuteSearchAsync(initialKeyword);
             }
+            else
+            {
+                KeywordBox.Focus(FocusState.Programmatic);
+            }
+        }
+
+        private void ResultGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (ResultGrid.ItemsPanelRoot is ItemsWrapGrid wrap && e.NewSize.Width > 0)
+            {
+                double avail = e.NewSize.Width - 16;
+                int cols = Math.Max(3, (int)Math.Floor(avail / 250));
+                double cardW = Math.Floor(avail / cols) - 20;
+                wrap.ItemWidth = Math.Max(180, cardW);
+                wrap.ItemHeight = Math.Round(wrap.ItemWidth * 1.45);
+            }
+        }
+
+        private void BackBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (Frame.CanGoBack) Frame.GoBack();
         }
 
         private async void SearchBtn_Click(object sender, RoutedEventArgs e)
@@ -48,7 +69,13 @@ namespace TVBoxXbox.Views
             {
                 var res = await ApiClient.Shared.SearchAsync(q);
                 ResultGrid.ItemsSource = res.Items;
-                StatusText.Text = $"找到 {res.Items.Count} 条结果";
+                StatusText.Text = res.Items.Count > 0
+                    ? $"找到 {res.Items.Count} 个结果，选择任意片源卡片进入播放详情"
+                    : $"未找到与 \"{q}\" 相关的可播资源，请尝试缩短片名再搜";
+                if (res.Items.Count > 0)
+                {
+                    ResultGrid.Focus(FocusState.Programmatic);
+                }
             }
             catch (Exception ex)
             {

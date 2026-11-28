@@ -37,6 +37,19 @@ function isJsSpider(site) {
   return site.type === 3 && !site.api.startsWith("csp_");
 }
 
+function requestOrigin(req) {
+  return `${req.protocol}://${req.headers.host}`;
+}
+
+function rewriteVodPics(items, origin) {
+  if (!Array.isArray(items)) return items;
+  return items.map((item) =>
+    item && item.vod_pic
+      ? { ...item, vod_pic: proxyService.buildImageProxyUrl(item.vod_pic, origin) }
+      : item
+  );
+}
+
 async function ensureConfigLoaded(url, refresh = false) {
   const settings = storage.getSettings();
   return configService.loadConfig(url || settings.configUrl, refresh);
@@ -83,9 +96,11 @@ app.get("/api/home", async (req) => {
   const site = config.sites.find((s) => s.key === siteKey) || config.sites[0];
   if (!site) throw new Error("No sites available in config");
   storage.setActiveSiteKey(site.key);
+  const origin = requestOrigin(req);
 
   if (isJarSpider(site)) {
-    return { site, ...(await spiderBridge.home(site, config.spider)) };
+    const home = await spiderBridge.home(site, config.spider);
+    return { site, ...home, list: rewriteVodPics(home.list, origin) };
   }
   if (isJsSpider(site)) {
     const res = await cmsAndJs.jsCall(site, "home", [true]);
@@ -93,10 +108,11 @@ app.get("/api/home", async (req) => {
       site,
       classes: res.class || [],
       filters: res.filters || {},
-      list: res.list || [],
+      list: rewriteVodPics(res.list || [], origin),
     };
   }
-  return { site, ...(await cmsAndJs.cmsHome(site)) };
+  const cms = await cmsAndJs.cmsHome(site);
+  return { site, ...cms, list: rewriteVodPics(cms.list, origin) };
 });
 
 app.get("/api/category", async (req) => {
@@ -105,51 +121,67 @@ app.get("/api/category", async (req) => {
   if (!site) throw new Error(`Unknown siteKey: ${req.query.siteKey}`);
   const pg = req.query.pg || "1";
   const extend = req.query.ext ? JSON.parse(req.query.ext) : {};
+  const origin = requestOrigin(req);
 
+  let result;
   if (isJarSpider(site)) {
-    return spiderBridge.category(site, config.spider, req.query.tid, pg, extend);
+    result = await spiderBridge.category(site, config.spider, req.query.tid, pg, extend);
+  } else if (isJsSpider(site)) {
+    result = await cmsAndJs.jsCall(site, "category", [req.query.tid, pg, Object.keys(extend).length > 0, extend]);
+  } else {
+    result = await cmsAndJs.cmsCategory(site, req.query.tid, pg);
   }
-  if (isJsSpider(site)) {
-    return cmsAndJs.jsCall(site, "category", [req.query.tid, pg, Object.keys(extend).length > 0, extend]);
-  }
-  return cmsAndJs.cmsCategory(site, req.query.tid, pg);
+  return { ...result, list: rewriteVodPics(result.list || [], origin) };
 });
 
 app.get("/api/detail", async (req) => {
   const { config } = await ensureConfigLoaded();
   const site = config.sites.find((s) => s.key === req.query.siteKey);
   if (!site) throw new Error(`Unknown siteKey: ${req.query.siteKey}`);
+  const origin = requestOrigin(req);
 
+  let detail;
   if (isJarSpider(site)) {
-    return spiderBridge.detail(site, config.spider, req.query.id);
+    detail = await spiderBridge.detail(site, config.spider, req.query.id);
+  } else if (isJsSpider(site)) {
+    detail = await cmsAndJs.jsCall(site, "detail", [req.query.id]);
+  } else {
+    detail = await cmsAndJs.cmsDetail(site, req.query.id);
   }
-  if (isJsSpider(site)) {
-    return cmsAndJs.jsCall(site, "detail", [req.query.id]);
-  }
-  return cmsAndJs.cmsDetail(site, req.query.id);
+  if (!detail) return null;
+  return detail.vod_pic ? { ...detail, vod_pic: proxyService.buildImageProxyUrl(detail.vod_pic, origin) } : detail;
 });
 
 app.get("/api/search", async (req) => {
   const { config } = await ensureConfigLoaded();
   const keyword = (req.query.key || "").trim();
   if (!keyword) return { items: [] };
+  const origin = requestOrigin(req);
 
   const targets = req.query.siteKey
     ? config.sites.filter((s) => s.key === req.query.siteKey)
-    : config.sites.filter((s) => s.searchable === 1).slice(0, 12);
+    : config.sites.filter((s) => s.searchable === 1 && !s.api.includes("MyDrive")).slice(0, 18);
+
+  const withTimeout = (promise, ms = 8000) =>
+    Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("search timeout")), ms))]);
 
   const settled = await Promise.allSettled(
-    targets.map(async (site) => {
-      if (isJarSpider(site)) return spiderBridge.search(site, config.spider, keyword, true);
-      if (isJsSpider(site)) {
-        const res = await cmsAndJs.jsCall(site, "search", [keyword, true]);
-        return res.list || [];
-      }
-      return cmsAndJs.cmsSearch(site, keyword);
-    })
+    targets.map((site) =>
+      withTimeout((async () => {
+        if (isJarSpider(site)) return spiderBridge.search(site, config.spider, keyword, true);
+        if (isJsSpider(site)) {
+          const res = await cmsAndJs.jsCall(site, "search", [keyword, true]);
+          return res.list || [];
+        }
+        return cmsAndJs.cmsSearch(site, keyword);
+      })())
+    )
   );
 
-  const items = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const items = rewriteVodPics(
+    settled.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+    origin
+  );
   return { items };
 });
 
@@ -186,16 +218,25 @@ app.post("/api/play", async (req) => {
     }
   }
 
-  const origin = `${req.protocol}://${req.headers.host}`;
+  if (!playInfo.url) {
+    throw new Error("未获取到可播放地址，请尝试切换播放线路或全网换源");
+  }
+
+  const origin = requestOrigin(req);
   const token = proxyService.register(playInfo.url, playInfo.headers);
+  const extHint = playInfo.url.toLowerCase().includes(".m3u8") ? "&ext=.m3u8" : "";
   return {
     ...playInfo,
-    proxyUrl: `${origin}/api/proxy/stream?token=${token}`,
+    proxyUrl: `${origin}/api/proxy/stream?token=${token}${extHint}`,
   };
 });
 
 app.get("/api/proxy/stream", async (req, reply) => {
   return proxyService.handleStream(req, reply);
+});
+
+app.get("/api/proxy/image", async (req, reply) => {
+  return proxyService.handleImage(req, reply);
 });
 
 app.get("/api/live/channels", async (req) => {
@@ -215,7 +256,10 @@ app.get("/api/live/channels", async (req) => {
       name: g.name,
       channels: g.channels.map((ch) => ({
         ...ch,
-        proxyUrls: ch.urls.map((u) => `${origin}/api/proxy/stream?token=${proxyService.register(u, headers)}`),
+        proxyUrls: ch.urls.map((u) => {
+          const hint = u.toLowerCase().includes(".m3u8") ? "&ext=.m3u8" : "";
+          return `${origin}/api/proxy/stream?token=${proxyService.register(u, headers)}${hint}`;
+        }),
       })),
     })),
   };

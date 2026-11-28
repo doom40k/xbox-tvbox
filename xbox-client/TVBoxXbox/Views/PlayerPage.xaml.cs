@@ -7,6 +7,7 @@ using TVBoxXbox.Services;
 using Windows.Foundation.Collections;
 using Windows.Media.Core;
 using Windows.Media.Playback;
+using Windows.Media.Streaming.Adaptive;
 using Windows.System;
 using Windows.UI;
 using Windows.UI.Core;
@@ -26,6 +27,7 @@ namespace TVBoxXbox.Views
         private int _epIndex;
         private MediaPlayer _player;
         private FFmpegMediaSource _ffmpegSource;
+        private PlayResponse _lastPlayRes;
         private bool _useFfmpeg;
         private bool _danmakuEnabled;
         private List<DanmakuComment> _comments = new List<DanmakuComment>();
@@ -99,6 +101,7 @@ namespace TVBoxXbox.Views
             try
             {
                 var playRes = await ApiClient.Shared.ResolvePlayAsync(_args.Detail.SiteKey, _group.Flag, ep.Url);
+                _lastPlayRes = playRes;
                 await StartPlaybackAsync(playRes);
 
                 if (_danmakuEnabled)
@@ -118,11 +121,17 @@ namespace TVBoxXbox.Views
 
         private async Task StartPlaybackAsync(PlayResponse playRes)
         {
-            if (_player == null) return;
+            if (_player == null || playRes == null) return;
             _ffmpegSource?.Dispose();
             _ffmpegSource = null;
 
             var streamUrl = string.IsNullOrWhiteSpace(playRes.ProxyUrl) ? playRes.Url : playRes.ProxyUrl;
+            if (!Uri.TryCreate(streamUrl, UriKind.Absolute, out var streamUri))
+            {
+                TitleText.Text = "解析返回空播放地址，请按 B 返回换源";
+                return;
+            }
+
             if (_useFfmpeg)
             {
                 var cfg = new MediaSourceConfig
@@ -137,9 +146,24 @@ namespace TVBoxXbox.Views
                 _ffmpegSource = await FFmpegMediaSource.CreateFromUriAsync(streamUrl, cfg);
                 _player.Source = _ffmpegSource.CreateMediaPlaybackItem();
             }
+            else if (streamUrl.IndexOf(".m3u8", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var amsResult = await AdaptiveMediaSource.CreateFromUriAsync(streamUri);
+                if (amsResult.Status == AdaptiveMediaSourceCreationStatus.Success && amsResult.MediaSource != null)
+                {
+                    _player.Source = MediaSource.CreateFromAdaptiveMediaSource(amsResult.MediaSource);
+                }
+                else
+                {
+                    _useFfmpeg = true;
+                    UpdateButtons();
+                    await StartPlaybackAsync(playRes);
+                    return;
+                }
+            }
             else
             {
-                _player.Source = MediaSource.CreateFromUri(new Uri(streamUrl));
+                _player.Source = MediaSource.CreateFromUri(streamUri);
             }
             _player.Play();
         }
@@ -230,11 +254,18 @@ namespace TVBoxXbox.Views
         {
             await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () =>
             {
-                if (!_useFfmpeg)
+                if (!_useFfmpeg && _lastPlayRes != null)
                 {
                     _useFfmpeg = true;
                     UpdateButtons();
-                    await LoadEpisodeAsync(_epIndex);
+                    try
+                    {
+                        await StartPlaybackAsync(_lastPlayRes);
+                    }
+                    catch (Exception ex)
+                    {
+                        TitleText.Text = $"播放失败: {ex.Message}";
+                    }
                 }
                 else
                 {
@@ -308,7 +339,14 @@ namespace TVBoxXbox.Views
             _useFfmpeg = !_useFfmpeg;
             AppSettingsService.UseFFmpegKernel = _useFfmpeg;
             UpdateButtons();
-            await LoadEpisodeAsync(_epIndex);
+            if (_lastPlayRes != null)
+            {
+                await StartPlaybackAsync(_lastPlayRes);
+            }
+            else
+            {
+                await LoadEpisodeAsync(_epIndex);
+            }
         }
 
         private void ToggleDanmaku_Click(object sender, RoutedEventArgs e)

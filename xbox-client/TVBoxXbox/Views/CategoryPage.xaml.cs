@@ -32,6 +32,18 @@ namespace TVBoxXbox.Views
             await LoadPageAsync(1);
         }
 
+        private void ResultGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (ResultGrid.ItemsPanelRoot is ItemsWrapGrid wrap && e.NewSize.Width > 0)
+            {
+                double avail = e.NewSize.Width - 16;
+                int cols = Math.Max(3, (int)Math.Floor(avail / 250));
+                double cardW = Math.Floor(avail / cols) - 20;
+                wrap.ItemWidth = Math.Max(180, cardW);
+                wrap.ItemHeight = Math.Round(wrap.ItemWidth * 1.45);
+            }
+        }
+
         private async Task LoadPageAsync(int page)
         {
             if (_args == null) return;
@@ -58,7 +70,6 @@ namespace TVBoxXbox.Views
         {
             if (sender is Button btn && btn.Tag is string val)
             {
-                // Find owning FilterGroup via visual parent DataContext
                 DependencyObject parent = VisualTreeHelper.GetParent(btn);
                 while (parent != null && !(parent is FrameworkElement fe && fe.DataContext is FilterGroup))
                 {
@@ -92,7 +103,19 @@ namespace TVBoxXbox.Views
             if (e.ClickedItem is VodItem vod)
             {
                 if (string.IsNullOrWhiteSpace(vod.SiteKey)) vod.SiteKey = _args?.Site?.Key;
-                Frame.Navigate(typeof(DetailPage), vod);
+                bool isMetaSite =
+                    (vod.VodId != null && vod.VodId.StartsWith("msearch", StringComparison.OrdinalIgnoreCase)) ||
+                    string.Equals(_args?.Site?.Api, "csp_Douban", StringComparison.OrdinalIgnoreCase) ||
+                    _args?.Site?.Searchable == 0;
+
+                if (isMetaSite)
+                {
+                    Frame.Navigate(typeof(SearchPage), vod.VodName);
+                }
+                else
+                {
+                    Frame.Navigate(typeof(DetailPage), vod);
+                }
             }
         }
     }

@@ -33,7 +33,7 @@ jobs:
           s = open(p).read()
           s = s.replace(
               "public static void init(Context context) {\n        mContext = context;\n    }",
-              "public static void init(Context context) {\n        mContext = context;\n        SpiderBridgeServer.startBridge();\n    }"
+              "public static void init(Context context) {\n        mContext = context;\n        get().startServer();\n        SpiderBridgeServer.startBridge();\n    }"
           )
           open(p, "w").write(s)
 

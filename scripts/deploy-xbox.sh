@@ -23,8 +23,16 @@ fi
 
 gh run watch "${RUN_ID}" --exit-status
 
-rm -rf "${OUT_DIR}"
-gh run download "${RUN_ID}" --name xbox-tvbox-x64 --dir "${OUT_DIR}"
+if [[ "${SKIP_DOWNLOAD:-0}" == "1" ]] && find "${OUT_DIR}" -maxdepth 2 \( -name "*.msixbundle" -o -name "*.appxbundle" \) | grep -q .; then
+  echo "==> Reusing existing artifacts in ${OUT_DIR} (SKIP_DOWNLOAD=1)."
+elif [[ -f "${OUT_DIR}/.run_id" && "$(cat "${OUT_DIR}/.run_id")" == "${RUN_ID}" ]]; then
+  echo "==> Reusing cached artifacts for run ${RUN_ID} in ${OUT_DIR}."
+else
+  rm -rf "${OUT_DIR}"
+  echo "==> Downloading xbox-tvbox-x64 (~39.5MB, gh CLI prints no progress bar, please wait)..."
+  gh run download "${RUN_ID}" --name xbox-tvbox-x64 --dir "${OUT_DIR}"
+  echo "${RUN_ID}" > "${OUT_DIR}/.run_id"
+fi
 
 echo "==> Artifacts downloaded to ${OUT_DIR}:"
 ls -lh "${OUT_DIR}"
@@ -57,7 +65,7 @@ done
 
 PKG_NAME=$(basename "${MSIX_FILE}")
 echo "==> Deploying ${PKG_NAME} to Xbox (${XBOX_IP}:11443)..."
-curl -k -f -X POST "${AUTH_ARGS[@]}" \
+curl -k -f --progress-bar -X POST ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} \
   "https://${XBOX_IP}:11443/api/appx/packagemanager/package?package=${PKG_NAME}" \
   "${FORM_ARGS[@]}"
 

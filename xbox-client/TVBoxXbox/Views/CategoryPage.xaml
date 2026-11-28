@@ -5,7 +5,7 @@
     xmlns:models="using:TVBoxXbox.Models"
     Background="Transparent">
 
-    <Grid RowSpacing="16">
+    <Grid RowSpacing="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,16 +15,16 @@
 
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16">
             <Button Content="← 返回" Click="BackBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
-            <TextBlock x:Name="TitleText" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
-            <ProgressRing x:Name="LoadingRing" IsActive="False" Width="24" Height="24" />
+            <TextBlock x:Name="TitleText" FontSize="30" FontWeight="Bold" VerticalAlignment="Center" />
+            <ProgressRing x:Name="LoadingRing" IsActive="False" Width="28" Height="28" Foreground="#E50914" />
         </StackPanel>
 
         <!-- Dynamic TVBox Filter Rows -->
         <ItemsControl x:Name="FilterRows" Grid.Row="1">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:FilterGroup">
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4">
-                        <TextBlock Text="{x:Bind Name}" FontSize="17" Foreground="#94A3B8" VerticalAlignment="Center" MinWidth="70" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4">
+                        <TextBlock Text="{x:Bind Name}" FontSize="18" FontWeight="SemiBold" Foreground="#9CA3AF" VerticalAlignment="Center" MinWidth="76" />
                         <ItemsControl ItemsSource="{x:Bind Options}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -34,7 +34,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:FilterOption">
                                     <Button Content="{x:Bind Name}" Tag="{x:Bind Value}" Click="FilterOption_Click"
-                                            Style="{StaticResource TvPillButtonStyle}" Padding="12,6" FontSize="15" />
+                                            Style="{StaticResource TvPillButtonStyle}" MinHeight="44" Padding="16,8" FontSize="16" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -43,19 +43,35 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <GridView x:Name="ResultGrid" Grid.Row="2" IsItemClickEnabled="True" ItemClick="ResultGrid_ItemClick"
+        <GridView x:Name="ResultGrid" Grid.Row="2"
+                  IsItemClickEnabled="True"
+                  ItemClick="ResultGrid_ItemClick"
+                  SizeChanged="ResultGrid_SizeChanged"
                   ItemContainerStyle="{StaticResource TvGridViewItemStyle}">
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsWrapGrid Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:VodItem">
-                    <Border Width="210" Height="330" Background="{StaticResource TvCardBrush}" CornerRadius="10">
+                    <Border Background="{StaticResource TvCardBrush}" CornerRadius="12" BorderBrush="#1AFFFFFF" BorderThickness="1">
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Image Grid.Row="0" Source="{x:Bind VodPic}" Stretch="UniformToFill" />
-                            <Border Grid.Row="1" Padding="10,8" Background="#181C24">
-                                <TextBlock Text="{x:Bind VodName}" FontSize="17" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <Image Source="{x:Bind VodPic}" Stretch="UniformToFill" />
+                            <Border VerticalAlignment="Top" HorizontalAlignment="Right"
+                                    Margin="10" Padding="8,4" CornerRadius="6" Background="#CC0A0C10">
+                                <TextBlock Text="{x:Bind VodRemarks}" FontSize="13" Foreground="#F87171" />
+                            </Border>
+                            <Border VerticalAlignment="Bottom" Padding="12,26,12,12">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#000A0C10" Offset="0.0" />
+                                        <GradientStop Color="#D90A0C10" Offset="0.55" />
+                                        <GradientStop Color="#FA0A0C10" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <TextBlock Text="{x:Bind VodName}" FontSize="19" FontWeight="SemiBold" Foreground="#FFFFFF"
+                                           TextTrimming="CharacterEllipsis" MaxLines="1" />
                             </Border>
                         </Grid>
                     </Border>
@@ -63,10 +79,10 @@
             </GridView.ItemTemplate>
         </GridView>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
-            <Button x:Name="PrevPageBtn" Content="上一页" Click="PrevPageBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
-            <TextBlock x:Name="PageIndicator" FontSize="18" VerticalAlignment="Center" />
-            <Button x:Name="NextPageBtn" Content="下一页" Click="NextPageBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
+            <Button x:Name="PrevPageBtn" Content="◀  上一页" Click="PrevPageBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
+            <TextBlock x:Name="PageIndicator" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button x:Name="NextPageBtn" Content="下一页  ▶" Click="NextPageBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
         </StackPanel>
     </Grid>
 </Page>

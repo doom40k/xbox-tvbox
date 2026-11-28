@@ -11,47 +11,72 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="220" />
-            </Grid.ColumnDefinitions>
+        <Border Grid.Row="0" Background="#141820" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="16" Padding="24">
+            <Grid ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Spacing="12">
-                <TextBlock Text="🔍 全网聚合搜索" FontSize="30" FontWeight="Bold" />
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBox x:Name="KeywordBox" Width="460" FontSize="20" PlaceholderText="输入片名或用右侧手机扫码推字..." />
-                    <Button Content="搜索" Click="SearchBtn_Click" Background="#107C10" Style="{StaticResource TvPillButtonStyle}" />
-                    <ProgressRing x:Name="LoadingRing" IsActive="False" Width="28" Height="28" />
+                <StackPanel Grid.Column="0" Spacing="14" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Button Content="← 返回" Click="BackBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
+                        <TextBlock Text="🔍 全网资源聚合搜索" FontSize="32" FontWeight="Bold" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <TextBox x:Name="KeywordBox" Width="520" Height="56" FontSize="22" VerticalContentAlignment="Center"
+                                 PlaceholderText="输入片名或右侧手机扫码推送..." />
+                        <Button x:Name="SearchBtn" Content="立即搜索" Click="SearchBtn_Click"
+                                MinWidth="150" Style="{StaticResource TvPrimaryButtonStyle}" />
+                        <ProgressRing x:Name="LoadingRing" IsActive="False" Width="32" Height="32" Foreground="#E50914" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="StatusText" FontSize="19" Foreground="#D1D5DB" />
                 </StackPanel>
-                <TextBlock x:Name="StatusText" FontSize="17" Foreground="#94A3B8" />
-            </StackPanel>
 
-            <Border Grid.Column="1" Background="#181C24" CornerRadius="12" Padding="12">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <Image x:Name="QrImage" Width="130" Height="130" />
-                    <TextBlock Text="手机扫码输入片名" FontSize="14" Foreground="#34D399" HorizontalAlignment="Center" />
-                </StackPanel>
-            </Border>
-        </Grid>
+                <Border Grid.Column="1" Background="#0A0C10" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14">
+                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <Image x:Name="QrImage" Width="140" Height="140" />
+                        <TextBlock Text="手机扫码输片名" FontSize="15" FontWeight="SemiBold" Foreground="#F87171" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
 
-        <GridView x:Name="ResultGrid" Grid.Row="1" IsItemClickEnabled="True" ItemClick="ResultGrid_ItemClick"
+        <GridView x:Name="ResultGrid" Grid.Row="1"
+                  IsItemClickEnabled="True"
+                  ItemClick="ResultGrid_ItemClick"
+                  SizeChanged="ResultGrid_SizeChanged"
                   ItemContainerStyle="{StaticResource TvGridViewItemStyle}">
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsWrapGrid Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:VodItem">
-                    <Border Width="210" Height="340" Background="{StaticResource TvCardBrush}" CornerRadius="10">
+                    <Border Background="{StaticResource TvCardBrush}" CornerRadius="12" BorderBrush="#1AFFFFFF" BorderThickness="1">
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Image Grid.Row="0" Source="{x:Bind VodPic}" Stretch="UniformToFill" />
-                            <Border Grid.Row="0" VerticalAlignment="Top" HorizontalAlignment="Left"
-                                    Margin="8" Padding="8,4" CornerRadius="6" Background="#CC0F1115">
-                                <TextBlock Text="{x:Bind SiteName}" FontSize="12" Foreground="#34D399" />
+                            <Image Source="{x:Bind VodPic}" Stretch="UniformToFill" />
+                            <Border VerticalAlignment="Top" HorizontalAlignment="Left"
+                                    Margin="10" Padding="10,5" CornerRadius="6" Background="#D9E50914">
+                                <TextBlock Text="{x:Bind SiteName}" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" />
                             </Border>
-                            <Border Grid.Row="1" Padding="10,8" Background="#181C24">
-                                <TextBlock Text="{x:Bind VodName}" FontSize="17" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <Border VerticalAlignment="Top" HorizontalAlignment="Right"
+                                    Margin="10" Padding="8,4" CornerRadius="6" Background="#CC0A0C10">
+                                <TextBlock Text="{x:Bind VodRemarks}" FontSize="13" Foreground="#FBBF24" />
+                            </Border>
+                            <Border VerticalAlignment="Bottom" Padding="12,26,12,12">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#000A0C10" Offset="0.0" />
+                                        <GradientStop Color="#D90A0C10" Offset="0.55" />
+                                        <GradientStop Color="#FA0A0C10" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <TextBlock Text="{x:Bind VodName}" FontSize="19" FontWeight="SemiBold" Foreground="#FFFFFF"
+                                           TextTrimming="CharacterEllipsis" MaxLines="1" />
                             </Border>
                         </Grid>
                     </Border>

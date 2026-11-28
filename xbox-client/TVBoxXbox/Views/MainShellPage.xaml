@@ -4,39 +4,49 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{StaticResource TvBgBrush}">
 
-    <!-- 5% TV Overscan Safe Area Margin -->
-    <Grid Padding="48,32">
+    <Grid Padding="44,32">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="260" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Left Xbox TV Navigation Rail -->
-        <StackPanel Grid.Column="0" Spacing="12" Padding="0,12,24,0">
-            <TextBlock Text="TVBox Xbox" FontSize="28" FontWeight="Bold" Foreground="#34D399" Margin="8,0,0,16" />
+        <!-- Modern Netflix-style Left Rail -->
+        <Grid Grid.Column="0" Margin="0,0,28,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <Button x:Name="NavHomeBtn" Content="🎬  首页推荐" Click="NavHome_Click"
-                    XYFocusRight="{x:Bind ContentFrame}"
-                    Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
-            <Button x:Name="NavLiveBtn" Content="📺  电视直播" Click="NavLive_Click"
-                    XYFocusRight="{x:Bind ContentFrame}"
-                    Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
-            <Button x:Name="NavSearchBtn" Content="🔍  全网搜索" Click="NavSearch_Click"
-                    XYFocusRight="{x:Bind ContentFrame}"
-                    Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
-            <Button x:Name="NavSettingsBtn" Content="⚙️  仓库设置" Click="NavSettings_Click"
-                    XYFocusRight="{x:Bind ContentFrame}"
-                    Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+            <StackPanel Grid.Row="0" Spacing="4" Margin="14,8,0,28">
+                <TextBlock Text="TVBOX" FontSize="34" FontWeight="Black" CharacterSpacing="120" Foreground="#E50914" />
+                <TextBlock Text="XBOX CINEMA" FontSize="13" FontWeight="SemiBold" CharacterSpacing="180" Foreground="#9CA3AF" />
+            </StackPanel>
 
-            <Border Background="#181C24" CornerRadius="10" Padding="12" Margin="0,24,0,0">
+            <StackPanel Grid.Row="1" Spacing="12">
+                <Button x:Name="NavHomeBtn" Content="🎬   首页精选" Click="NavHome_Click"
+                        XYFocusRight="{x:Bind ContentFrame}"
+                        Style="{StaticResource TvNavButtonStyle}" />
+                <Button x:Name="NavSearchBtn" Content="🔍   全网搜索" Click="NavSearch_Click"
+                        XYFocusRight="{x:Bind ContentFrame}"
+                        Style="{StaticResource TvNavButtonStyle}" />
+                <Button x:Name="NavLiveBtn" Content="📺   电视直播" Click="NavLive_Click"
+                        XYFocusRight="{x:Bind ContentFrame}"
+                        Style="{StaticResource TvNavButtonStyle}" />
+                <Button x:Name="NavSettingsBtn" Content="⚙️   仓库设置" Click="NavSettings_Click"
+                        XYFocusRight="{x:Bind ContentFrame}"
+                        Style="{StaticResource TvNavButtonStyle}" />
+            </StackPanel>
+
+            <Border Grid.Row="2" Background="#141820" BorderBrush="#20FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16">
                 <StackPanel Spacing="6">
-                    <TextBlock Text="后端状态" FontSize="14" Foreground="#94A3B8" />
-                    <TextBlock x:Name="StatusText" Text="连接中..." FontSize="15" Foreground="#E2E8F0" TextWrapping="Wrap" />
+                    <TextBlock Text="N100 媒体网关" FontSize="14" FontWeight="SemiBold" Foreground="#9CA3AF" />
+                    <TextBlock x:Name="StatusText" Text="连接中..." FontSize="15" Foreground="#E5E7EB" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
-        </StackPanel>
+        </Grid>
 
-        <!-- Main Content Frame -->
+        <!-- Main Adaptive Content Frame -->
         <Frame x:Name="ContentFrame" Grid.Column="1" />
     </Grid>
 </Page>

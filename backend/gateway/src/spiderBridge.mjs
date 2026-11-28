@@ -1,6 +1,52 @@
 import { fetch } from "undici";
 
-const SPIDER_BRIDGE_URL = process.env.SPIDER_BRIDGE_URL || "http://spider-android:8989";
+const SPIDER_BRIDGE_URL = process.env.SPIDER_BRIDGE_URL || "http://redroid:8989";
+const SPIDER_PROXY_BASE = process.env.SPIDER_PROXY_BASE || "http://redroid:9978";
+
+/**
+ * Rewrite Android-local TVBox proxy URLs ("proxy://do=..." or "http://127.0.0.1:9978/proxy?...")
+ * so the gateway container can reach redroid's RemoteServer over the Docker network.
+ */
+export function rewriteSpiderProxyUrl(rawUrl) {
+  let u = String(rawUrl || "").trim();
+  if (!u) return u;
+  if (u.startsWith("proxy://")) {
+    return `${SPIDER_PROXY_BASE}/proxy?${u.slice("proxy://".length)}`;
+  }
+  return u
+    .replace(/^http:\/\/127\.0\.0\.1:9978/i, SPIDER_PROXY_BASE)
+    .replace(/^http:\/\/localhost:9978/i, SPIDER_PROXY_BASE);
+}
+
+/**
+ * Normalize TVBox playerContent `url` field (supports plain string, video://, proxy://,
+ * or JSON array ["原画","https://...","超清","https://..."]).
+ */
+export function normalizePlayUrlField(rawUrlField) {
+  let raw = rawUrlField;
+  if (Array.isArray(raw)) {
+    const urls = [];
+    for (let i = 0; i < raw.length; i++) {
+      const val = String(raw[i] ?? "").trim();
+      if (val.startsWith("http") || val.startsWith("proxy://") || val.startsWith("video://")) {
+        urls.push(rewriteSpiderProxyUrl(val));
+      }
+    }
+    return { url: urls[0] || "", fromArray: true };
+  }
+
+  let str = String(raw || "").trim();
+  if (str.startsWith("[") && str.endsWith("]")) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return normalizePlayUrlField(parsed);
+      }
+    } catch {}
+  }
+
+  return { url: rewriteSpiderProxyUrl(str), fromArray: false };
+}
 
 /**
  * Parse TVBox vod_play_from ("线路1$$$线路2") and vod_play_url ("第1集$url1#第2集$url2$$$...")
@@ -158,12 +204,26 @@ export class SpiderBridge {
       headers = data.header;
     }
 
-    const rawUrl = String(data.url || "");
+    const { url: normalizedUrl, fromArray } = normalizePlayUrlField(data.url);
+    let rawUrl = normalizedUrl;
+    let parse = data.parse !== undefined && data.parse !== null ? Number(data.parse) : undefined;
+    const jx = Number(data.jx || 0);
+
+    if (rawUrl.startsWith("video://")) {
+      rawUrl = rawUrl.slice("video://".length);
+      parse = 1;
+    } else if (fromArray || String(data.url || "").startsWith("proxy://")) {
+      parse = 0;
+    } else if (parse === undefined) {
+      const isDirectVideo = /\.(m3u8|mp4|flv|mkv|ts|mpd)(\?|$)/i.test(rawUrl) || rawUrl.includes("/proxy?");
+      parse = isDirectVideo ? 0 : 1;
+    }
+
     return {
       url: rawUrl,
       rawUrl,
-      parse: Number(data.parse || 0),
-      jx: Number(data.jx || 0),
+      parse,
+      jx,
       headers,
       danmaku: data.danmaku ? String(data.danmaku) : undefined,
       format: data.format ? String(data.format) : undefined,

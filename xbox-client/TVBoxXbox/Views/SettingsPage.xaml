@@ -9,26 +9,26 @@
         <StackPanel Spacing="24" Padding="0,0,24,32">
             <TextBlock Text="⚙️ 服务端与播放设置" FontSize="30" FontWeight="Bold" />
 
-            <Border Background="#181C24" CornerRadius="12" Padding="20">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="N100 后端网关地址" FontSize="20" FontWeight="SemiBold" />
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBox x:Name="GatewayUrlBox" Width="460" FontSize="18" PlaceholderText="http://192.168.1.100:4567" />
-                        <Button Content="保存网关" Click="SaveGateway_Click" Background="#107C10" Style="{StaticResource TvPillButtonStyle}" />
+            <Border Background="#141820" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="14" Padding="24">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="N100 后端网关地址" FontSize="21" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <TextBox x:Name="GatewayUrlBox" Width="480" Height="54" FontSize="20" VerticalContentAlignment="Center" PlaceholderText="http://192.168.1.100:4567" />
+                        <Button Content="保存网关" Click="SaveGateway_Click" Style="{StaticResource TvPrimaryButtonStyle}" />
                     </StackPanel>
 
-                    <TextBlock Text="TVBox 订阅源接口 URL" FontSize="20" FontWeight="SemiBold" Margin="0,12,0,0" />
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBox x:Name="ConfigUrlBox" Width="560" FontSize="18" PlaceholderText="https://tvbox-public.gaoops.top/" />
-                        <Button Content="更新订阅源" Click="SaveConfig_Click" Background="#107C10" Style="{StaticResource TvPillButtonStyle}" />
+                    <TextBlock Text="TVBox 订阅源接口 URL" FontSize="21" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <TextBox x:Name="ConfigUrlBox" Width="560" Height="54" FontSize="20" VerticalContentAlignment="Center" PlaceholderText="https://tvbox-public.gaoops.top/" />
+                        <Button Content="更新订阅源" Click="SaveConfig_Click" Style="{StaticResource TvPrimaryButtonStyle}" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,10,0,0">
-                        <ToggleSwitch x:Name="KernelSwitch" Header="默认使用 FFmpegInteropX 内核 (推荐 MKV/HEVC)" Toggled="KernelSwitch_Toggled" />
-                        <ToggleSwitch x:Name="DanmakuSwitch" Header="开启播放器弹幕" Toggled="DanmakuSwitch_Toggled" />
+                    <StackPanel Orientation="Horizontal" Spacing="28" Margin="0,12,0,0">
+                        <ToggleSwitch x:Name="KernelSwitch" FontSize="18" Header="默认使用 FFmpegInteropX 内核 (推荐 MKV/HEVC)" Toggled="KernelSwitch_Toggled" />
+                        <ToggleSwitch x:Name="DanmakuSwitch" FontSize="18" Header="开启播放器弹幕" Toggled="DanmakuSwitch_Toggled" />
                     </StackPanel>
 
-                    <TextBlock x:Name="FeedbackText" FontSize="17" Foreground="#34D399" />
+                    <TextBlock x:Name="FeedbackText" FontSize="18" Foreground="#34D399" />
                 </StackPanel>
             </Border>
 

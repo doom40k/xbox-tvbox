@@ -3,8 +3,8 @@ import test from "node:test";
 import { decodeTvBoxConfigText, resolveRelativeUrl } from "../src/configService.mjs";
 import { parseDanmakuXml } from "../src/danmakuService.mjs";
 import { parseLivePlaylist } from "../src/liveService.mjs";
-import { ProxyService } from "../src/proxyService.mjs";
-import { parsePlaySources } from "../src/spiderBridge.mjs";
+import { ProxyService, isWebpBuffer, parseTvBoxUrlModifiers } from "../src/proxyService.mjs";
+import { normalizePlayUrlField, parsePlaySources, rewriteSpiderProxyUrl } from "../src/spiderBridge.mjs";
 
 test("decodeTvBoxConfigText handles JSONC comments and ** base64 prefix", () => {
   const plainWithComment = `{\n// comment\n"sites": []\n}`;
@@ -75,4 +75,36 @@ test("parseDanmakuXml extracts sorted comments", () => {
   assert.equal(list.length, 2);
   assert.equal(list[0].text, "第一条");
   assert.equal(list[1].color, "#ff0000");
+});
+
+test("parseTvBoxUrlModifiers extracts @Referer/@User-Agent and cleans URL", () => {
+  const raw = "https://img9.doubanio.com/view/photo/p123.webp@Referer=https://www.douban.com/@User-Agent=TestUA";
+  const parsed = parseTvBoxUrlModifiers(raw);
+  assert.equal(parsed.url, "https://img9.doubanio.com/view/photo/p123.webp");
+  assert.equal(parsed.headers.Referer, "https://www.douban.com/");
+  assert.equal(parsed.headers["User-Agent"], "TestUA");
+
+  assert.equal(parseTvBoxUrlModifiers("https:/img1.doubanio.com/a.jpg").url, "https://img1.doubanio.com/a.jpg");
+  assert.equal(isWebpBuffer(Buffer.from("RIFF1234WEBP")), true);
+});
+
+test("ProxyService builds stateless /api/proxy/image URLs", () => {
+  const proxy = new ProxyService();
+  const out = proxy.buildImageProxyUrl("https://img9.doubanio.com/p1.webp@Referer=https://www.douban.com/", "http://10.0.0.5:4567");
+  assert.match(out, /^http:\/\/10\.0\.0\.5:4567\/api\/proxy\/image\?u=/);
+  assert.equal(proxy.buildImageProxyUrl(out, "http://10.0.0.5:4567"), out);
+});
+
+test("rewriteSpiderProxyUrl and normalizePlayUrlField handle proxy:// and quality arrays", () => {
+  assert.equal(
+    rewriteSpiderProxyUrl("proxy://do=ali&id=123"),
+    "http://redroid:9978/proxy?do=ali&id=123"
+  );
+  assert.equal(
+    rewriteSpiderProxyUrl("http://127.0.0.1:9978/proxy?do=quark&id=abc"),
+    "http://redroid:9978/proxy?do=quark&id=abc"
+  );
+  const arrRes = normalizePlayUrlField(JSON.stringify(["原画", "proxy://do=ali&id=1", "超清", "https://cdn/2.mp4"]));
+  assert.equal(arrRes.fromArray, true);
+  assert.equal(arrRes.url, "http://redroid:9978/proxy?do=ali&id=1");
 });
