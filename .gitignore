@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-xbox/
+dist-spider/
+backend/data/
+backend/redroid-data/
+xbox-client/**/bin/
+xbox-client/**/obj/
+xbox-client/**/AppPackages/
+*.pfx
+*.cer
+.DS_Store

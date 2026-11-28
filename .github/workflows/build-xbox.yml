@@ -1,0 +1,78 @@
+name: Build Xbox UWP (x64)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'xbox-client/**'
+      - '.github/workflows/build-xbox.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      SLN_PATH: xbox-client/TVBoxXbox.sln
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Restore NuGet Packages
+        run: nuget restore ${{ env.SLN_PATH }}
+
+      - name: Prepare Signing Certificate
+        shell: pwsh
+        run: |
+          $pfxPath = "xbox-client/TVBoxXbox/TemporaryKey.pfx"
+          $cerPath = "xbox-client/TVBoxXbox/TemporaryKey.cer"
+          if (-not [string]::IsNullOrEmpty("${{ secrets.UWP_CERT_BASE64 }}")) {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String("${{ secrets.UWP_CERT_BASE64 }}"))
+          } else {
+            $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=XboxTVBox" `
+              -KeyUsage DigitalSignature -FriendlyName "XboxTVBoxDev" `
+              -CertStoreLocation "Cert:\CurrentUser\My" `
+              -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+            $pwd = ConvertTo-SecureString -String "123456" -Force -AsPlainText
+            Export-PfxCertificate -Cert $cert -FilePath $pfxPath -Password $pwd | Out-Null
+            Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+          }
+
+      - name: Build x64 MSIX Bundle
+        shell: pwsh
+        run: |
+          $pwdPlain = if ("${{ secrets.UWP_CERT_PASSWORD }}") { "${{ secrets.UWP_CERT_PASSWORD }}" } else { "123456" }
+          msbuild ${{ env.SLN_PATH }} /m `
+            /p:Configuration=Release `
+            /p:Platform=x64 `
+            /p:AppxBundlePlatforms="x64" `
+            /p:AppxBundle=Always `
+            /p:GenerateAppxPackageOnBuild=true `
+            /p:UapAppxPackageBuildMode=SideloadOnly `
+            /p:AppxPackageSigningEnabled=true `
+            /p:PackageCertificateKeyFile="TemporaryKey.pfx" `
+            /p:PackageCertificatePassword="$pwdPlain"
+
+      - name: Stage Artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-xbox/Dependencies/x64 | Out-Null
+          Get-ChildItem -Path xbox-client -Recurse -Include *.msixbundle,*.appxbundle,*.cer | Copy-Item -Destination dist-xbox/ -Force
+          Get-ChildItem -Path xbox-client -Recurse -Path "*Dependencies\x64\*.appx" | Copy-Item -Destination dist-xbox/Dependencies/x64/ -Force
+
+      - name: Upload Xbox Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: xbox-tvbox-x64
+          path: dist-xbox/**/*

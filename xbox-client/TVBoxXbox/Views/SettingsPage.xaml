@@ -1,0 +1,79 @@
+<Page
+    x:Class="TVBoxXbox.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:TVBoxXbox.Models"
+    Background="Transparent">
+
+    <ScrollViewer>
+        <StackPanel Spacing="24" Padding="0,0,24,32">
+            <TextBlock Text="⚙️ 服务端与播放设置" FontSize="30" FontWeight="Bold" />
+
+            <Border Background="#181C24" CornerRadius="12" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="N100 后端网关地址" FontSize="20" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBox x:Name="GatewayUrlBox" Width="460" FontSize="18" PlaceholderText="http://192.168.1.100:4567" />
+                        <Button Content="保存网关" Click="SaveGateway_Click" Background="#107C10" Style="{StaticResource TvPillButtonStyle}" />
+                    </StackPanel>
+
+                    <TextBlock Text="TVBox 订阅源接口 URL" FontSize="20" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBox x:Name="ConfigUrlBox" Width="560" FontSize="18" PlaceholderText="https://tvbox-public.gaoops.top/" />
+                        <Button Content="更新订阅源" Click="SaveConfig_Click" Background="#107C10" Style="{StaticResource TvPillButtonStyle}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,10,0,0">
+                        <ToggleSwitch x:Name="KernelSwitch" Header="默认使用 FFmpegInteropX 内核 (推荐 MKV/HEVC)" Toggled="KernelSwitch_Toggled" />
+                        <ToggleSwitch x:Name="DanmakuSwitch" Header="开启播放器弹幕" Toggled="DanmakuSwitch_Toggled" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="FeedbackText" FontSize="17" Foreground="#34D399" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="🕘 最近观看历史" FontSize="24" FontWeight="Bold" />
+            <GridView x:Name="HistoryGrid" IsItemClickEnabled="True" ItemClick="HistoryGrid_ItemClick"
+                      ItemContainerStyle="{StaticResource TvGridViewItemStyle}">
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="models:HistoryRecord">
+                        <Border Width="200" Height="300" Background="#181C24" CornerRadius="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Image Grid.Row="0" Source="{x:Bind VodPic}" Stretch="UniformToFill" />
+                                <StackPanel Grid.Row="1" Padding="10,8" Background="#181C24">
+                                    <TextBlock Text="{x:Bind VodName}" FontSize="16" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind EpisodeName}" FontSize="13" Foreground="#34D399" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+
+            <TextBlock Text="★ 我的收藏" FontSize="24" FontWeight="Bold" />
+            <GridView x:Name="FavoritesGrid" IsItemClickEnabled="True" ItemClick="FavoritesGrid_ItemClick"
+                      ItemContainerStyle="{StaticResource TvGridViewItemStyle}">
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="models:FavoriteRecord">
+                        <Border Width="200" Height="300" Background="#181C24" CornerRadius="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Image Grid.Row="0" Source="{x:Bind VodPic}" Stretch="UniformToFill" />
+                                <Border Grid.Row="1" Padding="10,8" Background="#181C24">
+                                    <TextBlock Text="{x:Bind VodName}" FontSize="16" TextTrimming="CharacterEllipsis" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,42 @@
+services:
+  gateway:
+    build: ./gateway
+    container_name: tvbox-xbox-gateway
+    restart: unless-stopped
+    ports:
+      - "4567:4567"
+    environment:
+      - PORT=4567
+      - DATA_DIR=/data
+      - TVBOX_CONFIG_URL=https://tvbox-public.gaoops.top/
+      - SPIDER_BRIDGE_URL=http://redroid:8989
+      - SNIFFER_URL=http://sniffer:4568
+    volumes:
+      - ./data:/data
+    depends_on:
+      - sniffer
+
+  sniffer:
+    build: ./sniffer
+    container_name: tvbox-xbox-sniffer
+    restart: unless-stopped
+    ports:
+      - "4568:4568"
+
+  # Headless Android runtime on N100 (x86_64) to execute 100% of TVBox .jar (classes.dex) spiders.
+  # Requires kernel binder module on N100 host: `modprobe binder_linux devices="binder,hwbinder,vndbinder"`
+  redroid:
+    image: redroid/redroid:11.0.0-latest
+    container_name: tvbox-xbox-redroid
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "5555:5555"
+      - "8989:8989"
+    volumes:
+      - ./redroid-data:/data
+    command:
+      - androidboot.redroid_width=1280
+      - androidboot.redroid_height=720
+      - androidboot.redroid_dpi=160
+      - androidboot.redroid_gpu_mode=guest

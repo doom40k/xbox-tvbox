@@ -1,0 +1,49 @@
+name: Build Android Spider Bridge APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'backend/spider-android/**'
+      - '.github/workflows/build-spider-bridge.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Clone TVBoxOS Upstream
+        run: git clone --depth 1 https://github.com/q215613905/TVBoxOS.git TVBoxOS
+
+      - name: Overlay SpiderBridgeServer
+        run: |
+          cp backend/spider-android/SpiderBridgeServer.java \
+             TVBoxOS/app/src/main/java/com/github/tvbox/osc/server/SpiderBridgeServer.java
+          python3 -c '
+          p = "TVBoxOS/app/src/main/java/com/github/tvbox/osc/server/ControlManager.java"
+          s = open(p).read()
+          s = s.replace("public static void init(Context context) {\n        mContext = context;\n    }",
+                        "public static void init(Context context) {\n        mContext = context;\n        SpiderBridgeServer.startBridge();\n    }")
+          open(p, "w").write(s)
+          '
+
+      - name: Fix Maven Repos & Build Debug APK
+        working-directory: TVBoxOS
+        run: |
+          sed -i "/jitpack.io/a\        maven { url 'https://o0halflife0o.github.io/crosswalk/releases/crosswalk/android/maven2' }" build.gradle || true
+          chmod +x gradlew
+          ./gradlew assembleJavaDebug --no-daemon
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist-spider
+          find TVBoxOS/app/build/outputs/apk -name "*.apk" -exec cp {} dist-spider/spider-bridge.apk \;
+
+      - name: Upload Spider Bridge APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: spider-bridge-apk
+          path: dist-spider/spider-bridge.apk

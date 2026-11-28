@@ -1,0 +1,56 @@
+<Page
+    x:Class="TVBoxXbox.Views.LivePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:TVBoxXbox.Models"
+    Background="Black">
+
+    <Grid>
+        <MediaPlayerElement x:Name="LivePlayer" AreTransportControlsEnabled="True" AutoPlay="True" />
+
+        <!-- Channel Drawer Overlay -->
+        <Grid x:Name="ChannelDrawer" Width="620" HorizontalAlignment="Left" Background="#D90F1115" Padding="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,12">
+                <ComboBox x:Name="LiveSourceBox" HorizontalAlignment="Stretch" SelectionChanged="LiveSourceBox_SelectionChanged">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:LiveSourceInfo">
+                            <TextBlock Text="{x:Bind Name}" FontSize="17" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock x:Name="ChannelNowPlaying" Text="请选择直播频道" FontSize="18" Foreground="#34D399" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <ListView x:Name="GroupList" Grid.Column="0" SelectionChanged="GroupList_SelectionChanged">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:LiveGroup">
+                            <TextBlock Text="{x:Bind Name}" FontSize="17" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <ListView x:Name="ChannelList" Grid.Column="1" IsItemClickEnabled="True" ItemClick="ChannelList_ItemClick">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:LiveChannel">
+                            <TextBlock Text="{x:Bind Name}" FontSize="18" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Grid>
+
+        <Button Content="☰ 频道列表" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24"
+                Click="ToggleDrawer_Click" Style="{StaticResource TvPillButtonStyle}" />
+    </Grid>
+</Page>

@@ -1,0 +1,38 @@
+<Page
+    x:Class="TVBoxXbox.Views.PlayerPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Black">
+
+    <Grid>
+        <MediaPlayerElement x:Name="VideoPlayer" AreTransportControlsEnabled="True" AutoPlay="True">
+            <MediaPlayerElement.TransportControls>
+                <MediaTransportControls IsCompact="False" IsZoomButtonVisible="True" IsPlaybackRateButtonVisible="True" />
+            </MediaPlayerElement.TransportControls>
+        </MediaPlayerElement>
+
+        <!-- Hardware-accelerated Danmaku Layer -->
+        <Canvas x:Name="DanmakuCanvas" IsHitTestVisible="False" />
+
+        <!-- Top TV Quick OSD Bar -->
+        <Border x:Name="TopOsdBar" VerticalAlignment="Top" Background="#B00F1115" Padding="32,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <Button Content="← 返回" Click="BackBtn_Click" Style="{StaticResource TvPillButtonStyle}" />
+                    <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <ProgressRing x:Name="LoadingRing" IsActive="False" Width="24" Height="24" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                    <Button Content="⏮ 上一集" Click="PrevEp_Click" Style="{StaticResource TvPillButtonStyle}" />
+                    <Button Content="⏭ 下一集" Click="NextEp_Click" Style="{StaticResource TvPillButtonStyle}" />
+                    <Button x:Name="KernelBtn" Content="内核: 原生硬解" Click="SwitchKernel_Click" Style="{StaticResource TvPillButtonStyle}" />
+                    <Button x:Name="DanmakuBtn" Content="弹幕: 开" Click="ToggleDanmaku_Click" Style="{StaticResource TvPillButtonStyle}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

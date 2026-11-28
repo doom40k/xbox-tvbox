@@ -1,0 +1,91 @@
+<Page
+    x:Class="TVBoxXbox.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:TVBoxXbox.Models"
+    Background="Transparent">
+
+    <Grid RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: Active Site Switcher + Notice -->
+        <Grid Grid.Row="0" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ComboBox x:Name="SiteSelector" Grid.Column="0" MinWidth="280" FontSize="20"
+                      SelectionChanged="SiteSelector_SelectionChanged">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:SiteBean">
+                        <TextBlock Text="{x:Bind Name}" FontSize="18" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock x:Name="NoticeText" Grid.Column="1" VerticalAlignment="Center"
+                       Foreground="#94A3B8" FontSize="18" TextTrimming="CharacterEllipsis" />
+
+            <Button x:Name="RefreshBtn" Grid.Column="2" Content="↻ 刷新" Click="RefreshBtn_Click"
+                    Style="{StaticResource TvPillButtonStyle}" />
+        </Grid>
+
+        <!-- Category Tabs -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="CategoryTabList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="10" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:CategoryClass">
+                        <Button Content="{x:Bind TypeName}" Tag="{x:Bind}" Click="CategoryBtn_Click"
+                                Style="{StaticResource TvPillButtonStyle}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Loading / Error Status -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+            <ProgressRing x:Name="LoadingRing" IsActive="False" Width="24" Height="24" />
+            <TextBlock x:Name="StatusBanner" FontSize="18" Foreground="#FBBF24" />
+        </StackPanel>
+
+        <!-- Poster Wall Grid -->
+        <GridView x:Name="VodGrid" Grid.Row="3"
+                  IsItemClickEnabled="True"
+                  ItemClick="VodGrid_ItemClick"
+                  ItemContainerStyle="{StaticResource TvGridViewItemStyle}">
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="models:VodItem">
+                    <Border Width="210" Height="330" Background="{StaticResource TvCardBrush}" CornerRadius="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Image Grid.Row="0" Source="{x:Bind VodPic}" Stretch="UniformToFill" />
+                            <Border Grid.Row="0" VerticalAlignment="Top" HorizontalAlignment="Right"
+                                    Margin="8" Padding="8,4" CornerRadius="6" Background="#CC0F1115">
+                                <TextBlock Text="{x:Bind VodRemarks}" FontSize="13" Foreground="#34D399" />
+                            </Border>
+                            <Border Grid.Row="1" Padding="10,8" Background="#181C24">
+                                <TextBlock Text="{x:Bind VodName}" FontSize="17" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+    </Grid>
+</Page>

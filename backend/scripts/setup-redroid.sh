@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APK_PATH="${1:-./spider-bridge.apk}"
+ADB_TARGET="${2:-127.0.0.1:5555}"
+
+if ! command -v adb >/dev/null 2>&1; then
+  echo "adb not found. Install android-tools on N100 (e.g. sudo apt install -y adb)."
+  exit 1
+fi
+
+echo "Connecting to redroid at ${ADB_TARGET}..."
+adb connect "${ADB_TARGET}"
+adb -s "${ADB_TARGET}" wait-for-device
+
+echo "Installing ${APK_PATH}..."
+adb -s "${ADB_TARGET}" install -r -d "${APK_PATH}"
+
+echo "Starting TVBoxOS headless SpiderBridgeServer..."
+adb -s "${ADB_TARGET}" shell am start -n com.github.tvbox.osc.jun/com.github.tvbox.osc.ui.activity.HomeActivity
+
+echo "Checking bridge health on port 8989..."
+sleep 3
+curl -fsS "http://127.0.0.1:8989/health" || echo "Bridge warming up..."
