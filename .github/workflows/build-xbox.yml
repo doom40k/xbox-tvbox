@@ -29,8 +29,29 @@ jobs:
       - name: Setup NuGet
         uses: nuget/setup-nuget@v2
 
+      - name: Detect Installed Windows UAP SDK
+        shell: pwsh
+        run: |
+          $uapRoot = "C:\Program Files (x86)\Windows Kits\10\Platforms\UAP"
+          $metaRoot = "C:\Program Files (x86)\Windows Kits\10\UnionMetadata"
+          Write-Host "Installed UAP Platforms:"
+          Get-ChildItem $uapRoot -Directory | ForEach-Object { Write-Host " - $($_.Name)" }
+          Write-Host "Installed UnionMetadata:"
+          Get-ChildItem $metaRoot -Directory | ForEach-Object { Write-Host " - $($_.Name)" }
+
+          $sdk = Get-ChildItem $uapRoot -Directory |
+            Where-Object { Test-Path (Join-Path $metaRoot "$($_.Name)\Windows.winmd") } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1 -ExpandProperty Name
+
+          if (-not $sdk) {
+            throw "No matching Windows UAP SDK with Windows.winmd found!"
+          }
+          Write-Host "Selected TargetPlatformVersion: $sdk"
+          "TARGET_SDK=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Restore NuGet Packages
-        run: nuget restore ${{ env.SLN_PATH }}
+        run: msbuild ${{ env.SLN_PATH }} /t:Restore /p:Platform=x64 /p:Configuration=Release /p:TargetPlatformVersion=${{ env.TARGET_SDK }}
 
       - name: Prepare Signing Certificate
         shell: pwsh
@@ -56,6 +77,7 @@ jobs:
           msbuild ${{ env.SLN_PATH }} /m `
             /p:Configuration=Release `
             /p:Platform=x64 `
+            /p:TargetPlatformVersion=${{ env.TARGET_SDK }} `
             /p:AppxBundlePlatforms="x64" `
             /p:AppxBundle=Always `
             /p:GenerateAppxPackageOnBuild=true `
@@ -69,7 +91,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist-xbox/Dependencies/x64 | Out-Null
           Get-ChildItem -Path xbox-client -Recurse -Include *.msixbundle,*.appxbundle,*.cer | Copy-Item -Destination dist-xbox/ -Force
-          Get-ChildItem -Path xbox-client -Recurse -Path "*Dependencies\x64\*.appx" | Copy-Item -Destination dist-xbox/Dependencies/x64/ -Force
+          Get-ChildItem -Path xbox-client -Recurse -Filter *.appx | Where-Object { $_.DirectoryName -match 'Dependencies\\x64$' } | Copy-Item -Destination dist-xbox/Dependencies/x64/ -Force
+          Get-ChildItem -Path dist-xbox -Recurse
 
       - name: Upload Xbox Package
         uses: actions/upload-artifact@v4
