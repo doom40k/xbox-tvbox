@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -54,6 +55,16 @@ public class SpiderBridgeServer extends NanoHTTPD {
             Map<String, String> files = new HashMap<>();
             session.parseBody(files);
             String rawBody = files.get("postData");
+            if (rawBody != null && !rawBody.isEmpty()) {
+                try {
+                    // NanoHTTPD decodes the raw POST body using ISO-8859-1, so UTF-8
+                    // multi-byte sequences (Chinese keywords, ext, tids, filter values)
+                    // arrive mojibake'd. Round-trip the bytes back through ISO-8859-1 to
+                    // recover the original UTF-8 payload.
+                    rawBody = new String(rawBody.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+                } catch (Throwable ignored) {
+                }
+            }
             JSONObject body = rawBody == null || rawBody.isEmpty() ? new JSONObject() : new JSONObject(rawBody);
 
             String siteKey = body.optString("siteKey", "");
