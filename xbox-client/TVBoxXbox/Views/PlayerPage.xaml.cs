@@ -125,7 +125,7 @@ namespace TVBoxXbox.Views
             var streamUrl = string.IsNullOrWhiteSpace(playRes.ProxyUrl) ? playRes.Url : playRes.ProxyUrl;
             if (_useFfmpeg)
             {
-                var cfg = new FFmpegInteropConfig
+                var cfg = new MediaSourceConfig
                 {
                     FFmpegOptions = new PropertySet
                     {
@@ -267,7 +267,7 @@ namespace TVBoxXbox.Views
             catch { }
         }
 
-        private void CoreWindow_AcceleratorKeyActivated(CoreWindow sender, AcceleratorKeyEventArgs args)
+        private void CoreWindow_AcceleratorKeyActivated(CoreDispatcher sender, AcceleratorKeyEventArgs args)
         {
             if (args.EventType != CoreAcceleratorKeyEventType.KeyDown && args.EventType != CoreAcceleratorKeyEventType.SystemKeyDown)
                 return;
