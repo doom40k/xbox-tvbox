@@ -38,6 +38,7 @@ services:
     volumes:
       - ./redroid-data:/data
     command:
+      - androidboot.use_memfd=1
       - androidboot.redroid_width=1280
       - androidboot.redroid_height=720
       - androidboot.redroid_dpi=160

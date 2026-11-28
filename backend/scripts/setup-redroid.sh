@@ -10,8 +10,12 @@ if ! command -v adb >/dev/null 2>&1; then
 fi
 
 echo "Connecting to redroid at ${ADB_TARGET}..."
+adb disconnect "${ADB_TARGET}" >/dev/null 2>&1 || true
 adb connect "${ADB_TARGET}"
-adb -s "${ADB_TARGET}" wait-for-device
+timeout 60 adb -s "${ADB_TARGET}" wait-for-device || {
+  echo "redroid did not become ready within 60s. Check: adb devices && docker logs --tail 50 tvbox-xbox-redroid"
+  exit 1
+}
 
 echo "Installing ${APK_PATH}..."
 adb -s "${ADB_TARGET}" install -r -d "${APK_PATH}"
