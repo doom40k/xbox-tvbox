@@ -18,7 +18,11 @@ timeout 60 adb -s "${ADB_TARGET}" wait-for-device || {
 }
 
 echo "Installing ${APK_PATH}..."
-adb -s "${ADB_TARGET}" install -r -d "${APK_PATH}"
+if ! adb -s "${ADB_TARGET}" install -r -d "${APK_PATH}"; then
+  echo "Signature mismatch or downgrade detected, uninstalling old package and reinstalling..."
+  adb -s "${ADB_TARGET}" uninstall com.github.tvbox.osc.jun || true
+  adb -s "${ADB_TARGET}" install "${APK_PATH}"
+fi
 
 echo "Starting TVBoxOS headless SpiderBridgeServer..."
 adb -s "${ADB_TARGET}" shell am start -n com.github.tvbox.osc.jun/com.github.tvbox.osc.ui.activity.HomeActivity

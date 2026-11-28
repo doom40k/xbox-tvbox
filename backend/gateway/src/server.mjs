@@ -162,27 +162,44 @@ app.get("/api/search", async (req) => {
     ? config.sites.filter((s) => s.key === req.query.siteKey)
     : config.sites.filter((s) => s.searchable === 1 && !s.api.includes("MyDrive")).slice(0, 18);
 
-  const withTimeout = (promise, ms = 8000) =>
-    Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("search timeout")), ms))]);
+  const searchTimeoutMs = Number(process.env.SEARCH_TIMEOUT_MS || 20000);
+  // Cap concurrency so we don't stampede the redroid Android VM on low-power hosts.
+  const maxConcurrency = Math.min(Number(process.env.SEARCH_CONCURRENCY || 6), targets.length);
 
-  const settled = await Promise.allSettled(
-    targets.map((site) =>
-      withTimeout((async () => {
+  const withTimeout = (promise, ms) =>
+    Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error(`search timeout after ${ms}ms`)), ms))]);
+
+  const items = [];
+  const errors = [];
+  let cursor = 0;
+  const runOne = async (site) => {
+    try {
+      const value = await withTimeout((async () => {
         if (isJarSpider(site)) return spiderBridge.search(site, config.spider, keyword, true);
         if (isJsSpider(site)) {
           const res = await cmsAndJs.jsCall(site, "search", [keyword, true]);
           return res.list || [];
         }
         return cmsAndJs.cmsSearch(site, keyword);
-      })())
-    )
+      })(), searchTimeoutMs);
+      items.push(...value);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      req.log.error({ site: site.key, error: message }, "search failed");
+      errors.push({ site: site.key, siteName: site.name, error: message });
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: maxConcurrency }, async () => {
+      while (cursor < targets.length) {
+        const site = targets[cursor++];
+        await runOne(site);
+      }
+    })
   );
 
-  const items = rewriteVodPics(
-    settled.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
-    origin
-  );
-  return { items };
+  return { items: rewriteVodPics(items, origin), errors };
 });
 
 app.post("/api/play", async (req) => {

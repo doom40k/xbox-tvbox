@@ -12,10 +12,13 @@ services:
       - TVBOX_CONFIG_URL=https://tvbox-public.gaoops.top/
       - SPIDER_BRIDGE_URL=http://redroid:8989
       - SNIFFER_URL=http://sniffer:4568
+      - SEARCH_TIMEOUT_MS=20000
+      - SEARCH_CONCURRENCY=4
     volumes:
       - ./data:/data
     depends_on:
       - sniffer
+      - redroid
 
   sniffer:
     image: hangbale/tvbox-xbox-sniffer:latest
