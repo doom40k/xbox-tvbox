@@ -12,16 +12,20 @@
         </Grid.ColumnDefinitions>
 
         <!-- Left Xbox TV Navigation Rail -->
-        <StackPanel Grid.Column="0" Spacing="12" Padding="0,12,24,0" XYFocusRight="{x:Bind ContentFrame}">
+        <StackPanel Grid.Column="0" Spacing="12" Padding="0,12,24,0">
             <TextBlock Text="TVBox Xbox" FontSize="28" FontWeight="Bold" Foreground="#34D399" Margin="8,0,0,16" />
 
             <Button x:Name="NavHomeBtn" Content="🎬  首页推荐" Click="NavHome_Click"
+                    XYFocusRight="{x:Bind ContentFrame}"
                     Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
             <Button x:Name="NavLiveBtn" Content="📺  电视直播" Click="NavLive_Click"
+                    XYFocusRight="{x:Bind ContentFrame}"
                     Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
             <Button x:Name="NavSearchBtn" Content="🔍  全网搜索" Click="NavSearch_Click"
+                    XYFocusRight="{x:Bind ContentFrame}"
                     Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
             <Button x:Name="NavSettingsBtn" Content="⚙️  仓库设置" Click="NavSettings_Click"
+                    XYFocusRight="{x:Bind ContentFrame}"
                     Style="{StaticResource TvPillButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
 
             <Border Background="#181C24" CornerRadius="10" Padding="12" Margin="0,24,0,0">

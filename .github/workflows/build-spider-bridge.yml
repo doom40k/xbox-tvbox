@@ -24,21 +24,40 @@ jobs:
       - name: Clone TVBoxOS Upstream
         run: git clone --depth 1 https://github.com/q215613905/TVBoxOS.git TVBoxOS
 
-      - name: Overlay SpiderBridgeServer
+      - name: Overlay SpiderBridgeServer & Strip Python Flavor
         run: |
           cp backend/spider-android/SpiderBridgeServer.java \
              TVBoxOS/app/src/main/java/com/github/tvbox/osc/server/SpiderBridgeServer.java
-          python3 -c '
+          python3 - <<'EOF'
           p = "TVBoxOS/app/src/main/java/com/github/tvbox/osc/server/ControlManager.java"
           s = open(p).read()
-          s = s.replace("public static void init(Context context) {\n        mContext = context;\n    }",
-                        "public static void init(Context context) {\n        mContext = context;\n        SpiderBridgeServer.startBridge();\n    }")
+          s = s.replace(
+              "public static void init(Context context) {\n        mContext = context;\n    }",
+              "public static void init(Context context) {\n        mContext = context;\n        SpiderBridgeServer.startBridge();\n    }"
+          )
           open(p, "w").write(s)
-          '
+
+          # Strip :pyramid (Chaquopy Python) which is unused in java flavor and requires Windows local.properties
+          sg = open("TVBoxOS/settings.gradle").read().replace("include ':pyramid'\n", "").replace("include ':pyramid'", "")
+          open("TVBoxOS/settings.gradle", "w").write(sg)
+
+          bg = open("TVBoxOS/build.gradle").read().replace('classpath "com.chaquo.python:gradle:12.0.1"', '// removed chaquo')
+          open("TVBoxOS/build.gradle", "w").write(bg)
+
+          ab = open("TVBoxOS/app/build.gradle").read()
+          for line in [
+              'pythonImplementation project(":pyramid")',
+              'python32Implementation project(":pyramid")',
+              'python64Implementation project(":pyramid")',
+          ]:
+              ab = ab.replace(line, f"// {line}")
+          open("TVBoxOS/app/build.gradle", "w").write(ab)
+          EOF
 
       - name: Fix Maven Repos & Build Debug APK
         working-directory: TVBoxOS
         run: |
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
           sed -i "/jitpack.io/a\        maven { url 'https://o0halflife0o.github.io/crosswalk/releases/crosswalk/android/maven2' }" build.gradle || true
           chmod +x gradlew
           ./gradlew assembleJavaDebug --no-daemon
