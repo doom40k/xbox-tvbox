@@ -11,9 +11,12 @@
 
 ## 1. 在 N100 上启动后端服务
 
+`gateway` 与 `sniffer` 镜像支持在 GitHub Actions（`Build & Push Backend Docker Images`）中自动构建为 `linux/amd64` 镜像：
+- 在仓库 Secrets 配置 `DOCKERHUB_TOKEN`（Access Token）后会自动推送到 `hangbale/tvbox-xbox-gateway:latest` 和 `hangbale/tvbox-xbox-sniffer:latest`（同时也会推送到 `ghcr.io/doom40k/tvbox-xbox-*:latest`）。
+
 ```bash
 cd backend
-docker compose up -d --build
+docker compose pull && docker compose up -d
 ```
 
 若需要运行 `.jar` (`csp_*`) 源（`tvbox-public.gaoops.top` 中大部分站点为 JAR 源）：

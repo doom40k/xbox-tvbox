@@ -1,5 +1,6 @@
 services:
   gateway:
+    image: hangbale/tvbox-xbox-gateway:latest
     build: ./gateway
     container_name: tvbox-xbox-gateway
     restart: unless-stopped
@@ -17,6 +18,7 @@ services:
       - sniffer
 
   sniffer:
+    image: hangbale/tvbox-xbox-sniffer:latest
     build: ./sniffer
     container_name: tvbox-xbox-sniffer
     restart: unless-stopped
