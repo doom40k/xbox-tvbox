@@ -37,6 +37,9 @@ services:
       - "8989:8989"
     volumes:
       - ./redroid-data:/data
+      - /dev/binder:/dev/binder
+      - /dev/hwbinder:/dev/hwbinder
+      - /dev/vndbinder:/dev/vndbinder
     command:
       - androidboot.use_memfd=1
       - androidboot.redroid_width=1280

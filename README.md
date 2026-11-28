@@ -20,7 +20,12 @@ docker compose pull && docker compose up -d
 ```
 
 若需要运行 `.jar` (`csp_*`) 源（`tvbox-public.gaoops.top` 中大部分站点为 JAR 源）：
-1. 确保 N100 宿主机加载了 Android 容器内核模块：`sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"`
+1. 确保 N100 宿主机加载了 Android 容器内核模块并放开 binder 设备权限：
+   ```bash
+   sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+   sudo chmod 666 /dev/binder /dev/hwbinder /dev/vndbinder
+   echo 'KERNEL=="*binder", MODE="0666"' | sudo tee /etc/udev/rules.d/99-redroid-binder.rules
+   ```
 2. 在 GitHub Actions 触发 `Build Android Spider Bridge APK` 下载 `spider-bridge.apk`
 3. 在 N100 执行：`./backend/scripts/setup-redroid.sh ./spider-bridge.apk 127.0.0.1:5555`
 
