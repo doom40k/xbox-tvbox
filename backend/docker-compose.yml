@@ -9,11 +9,12 @@ services:
     environment:
       - PORT=4567
       - DATA_DIR=/data
-      - TVBOX_CONFIG_URL=https://tvbox-public.gaoops.top/
+      - TVBOX_CONFIG_URL=https://gitlab.com/gao777520/tvbox-config/raw/main/tvbox.json
       - SPIDER_BRIDGE_URL=http://redroid:8989
       - SNIFFER_URL=http://sniffer:4568
       - SEARCH_TIMEOUT_MS=20000
-      - SEARCH_CONCURRENCY=4
+      - SEARCH_CONCURRENCY=1
+      - JAR_URL_REWRITE=https://tvbox-public.gaoops.top/jar/|https://gitlab.com/gao777520/tvbox-config/raw/main/jar/
     volumes:
       - ./data:/data
     depends_on:

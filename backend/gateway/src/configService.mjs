@@ -2,7 +2,26 @@ import crypto from "node:crypto";
 import { fetch } from "undici";
 
 const DEFAULT_UA = "okhttp/3.15";
-export const DEFAULT_CONFIG_URL = "https://tvbox-public.gaoops.top/";
+export const DEFAULT_CONFIG_URL = "https://gitlab.com/gao777520/tvbox-config/raw/main/tvbox.json";
+
+/**
+ * Rewrite flaky jar hosts to stable mirrors so the redroid spider bridge can
+ * download complete jars (the public CDN truncates large transfers).
+ * Format: comma-separated "oldPrefix|newPrefix" pairs, e.g.
+ *   JAR_URL_REWRITE=https://tvbox-public.gaoops.top/jar/=https://gitlab.com/gao777520/tvbox-config/raw/main/jar/
+ */
+const jarRewriteRules = (process.env.JAR_URL_REWRITE || "")
+  .split(",")
+  .map((pair) => pair.split("|"))
+  .filter((pair) => pair.length === 2 && pair[0] && pair[1]);
+
+export function rewriteJarUrl(url) {
+  if (!url) return url;
+  for (const [from, to] of jarRewriteRules) {
+    if (url.startsWith(from)) return to + url.slice(from.length);
+  }
+  return url;
+}
 
 /**
  * Strip JS-style // and /* *\/ comments outside of string literals.
@@ -171,7 +190,7 @@ export class ConfigService {
 
     const normalized = {
       ...parsed,
-      spider: resolveRelativeUrl(targetUrl, parsed.spider),
+      spider: rewriteJarUrl(resolveRelativeUrl(targetUrl, parsed.spider)),
       wallpaper: resolveRelativeUrl(targetUrl, parsed.wallpaper),
       logo: resolveRelativeUrl(targetUrl, parsed.logo),
       sites: (parsed.sites || []).map((site) => normalizeSite(targetUrl, site)),
@@ -199,7 +218,7 @@ export class ConfigService {
 
 function normalizeSite(baseUrl, site) {
   const api = resolveRelativeUrl(baseUrl, site.api) || site.api;
-  const jar = resolveRelativeUrl(baseUrl, site.jar);
+  const jar = rewriteJarUrl(resolveRelativeUrl(baseUrl, site.jar));
   let ext = site.ext;
   if (typeof ext === "string" && (ext.startsWith("./") || ext.startsWith("../") || ext.startsWith("/"))) {
     ext = resolveRelativeUrl(baseUrl, ext);

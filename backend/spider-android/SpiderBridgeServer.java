@@ -125,7 +125,62 @@ public class SpiderBridgeServer extends NanoHTTPD {
                 return jsonResponse(Response.Status.OK, nonEmptyJson(res));
             }
 
+            if ("/spider/cookies".equals(uri)) {
+                return handleCookieInjection(body);
+            }
+
             return jsonResponse(Response.Status.NOT_FOUND, "{\"error\":\"Unknown endpoint\"}");
+        } catch (Throwable t) {
+            JSONObject err = new JSONObject();
+            try {
+                err.put("error", t.getMessage() == null ? t.toString() : t.getMessage());
+            } catch (Exception ignored) {
+            }
+            return jsonResponse(Response.Status.INTERNAL_ERROR, err.toString());
+        }
+    }
+
+
+    /**
+     * Inject CDN clearance cookies into the app-wide Android CookieManager so spider
+     * okhttp requests (which read WebView cookies) carry them. Accepts either
+     * {"url":..., "value":"name=value; Path=/"} or Playwright-style
+     * {"cookies":[{"name":...,"value":...,"domain":...,"path":...,"secure":true}]}.
+     */
+    private Response handleCookieInjection(JSONObject body) {
+        try {
+            android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
+            cm.setAcceptCookie(true);
+            int count = 0;
+            org.json.JSONArray list = body.optJSONArray("cookies");
+            if (list != null) {
+                for (int i = 0; i < list.length(); i++) {
+                    JSONObject c = list.optJSONObject(i);
+                    if (c == null) continue;
+                    String domain = c.optString("domain", "").replaceFirst("^\\.", "");
+                    String path = c.optString("path", "/");
+                    String url = (c.optBoolean("secure", true) ? "https://" : "http://") + domain + path;
+                    String value = c.optString("name", "") + "=" + c.optString("value", "")
+                            + "; Path=" + path + "; Domain=" + domain
+                            + (c.optBoolean("secure", true) ? "; Secure" : "");
+                    cm.setCookie(url, value);
+                    count++;
+                }
+            } else {
+                String url = body.optString("url", "");
+                String value = body.optString("value", "");
+                if (!url.isEmpty() && !value.isEmpty()) {
+                    cm.setCookie(url, value);
+                    count++;
+                }
+            }
+            cm.flush();
+            JSONObject ok = new JSONObject();
+            ok.put("ok", true);
+            ok.put("injected", count);
+            String check = cm.getCookie("https://www.libvio.io/");
+            ok.put("sample", check == null ? "" : check);
+            return jsonResponse(Response.Status.OK, ok.toString());
         } catch (Throwable t) {
             JSONObject err = new JSONObject();
             try {

@@ -9,6 +9,6 @@
   },
   "dependencies": {
     "fastify": "^5.2.1",
-    "playwright": "^1.49.1"
+    "playwright": "1.49.1"
   }
 }
