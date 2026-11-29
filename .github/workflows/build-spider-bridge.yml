@@ -11,6 +11,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
@@ -20,6 +21,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '11'
+
+      - name: Cache Gradle Wrapper & Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: spider-bridge-gradle-7.5-v1
 
       # Restore a stable debug keystore so every build has the same signature;
       # otherwise each runner generates a fresh debug key and updates require
@@ -56,7 +65,14 @@ jobs:
           sg = open("TVBoxOS/settings.gradle").read().replace("include ':pyramid'\n", "").replace("include ':pyramid'", "")
           open("TVBoxOS/settings.gradle", "w").write(sg)
 
-          bg = open("TVBoxOS/build.gradle").read().replace('classpath "com.chaquo.python:gradle:12.0.1"', '// removed chaquo')
+          bg = open("TVBoxOS/build.gradle").read()
+          for removed in [
+              'classpath "com.chaquo.python:gradle:12.0.1"',
+              'maven { url "https://chaquo.com/maven" }',
+              'maven { url "https://maven.aliyun.com/repository/public" }',
+              'maven { url "https://maven.aliyun.com/repository/releases" }',
+          ]:
+              bg = bg.replace(removed, f"// removed {removed}")
           open("TVBoxOS/build.gradle", "w").write(bg)
 
           ab = open("TVBoxOS/app/build.gradle").read()
@@ -75,7 +91,9 @@ jobs:
           echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
           sed -i "/jitpack.io/a\        maven { url 'https://o0halflife0o.github.io/crosswalk/releases/crosswalk/android/maven2' }" build.gradle || true
           chmod +x gradlew
-          ./gradlew assembleJavaDebug --no-daemon
+          ./gradlew assembleJavaDebug --no-daemon --console=plain \
+            -Dorg.gradle.internal.http.connectionTimeout=15000 \
+            -Dorg.gradle.internal.http.socketTimeout=30000
 
       - name: Collect APK
         run: |
