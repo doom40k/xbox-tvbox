@@ -21,6 +21,21 @@ jobs:
           distribution: temurin
           java-version: '11'
 
+      # Restore a stable debug keystore so every build has the same signature;
+      # otherwise each runner generates a fresh debug key and updates require
+      # uninstalling (wiping app data: CDN clearance cookies, jar cache, guard state).
+      - name: Restore Stable Debug Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Restored stable debug keystore from secrets"
+          else
+            echo "WARNING: ANDROID_DEBUG_KEYSTORE_B64 not set; this build will use an ephemeral debug key"
+          fi
+
       - name: Clone TVBoxOS Upstream
         run: git clone --depth 1 https://github.com/q215613905/TVBoxOS.git TVBoxOS
 
